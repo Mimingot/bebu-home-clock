@@ -118,13 +118,16 @@ jobs:
             name="bebu-clock-smoke-${arch}"
             docker run --detach --platform "linux/${arch}" --name "$name" \
               --env PRINTER_ENABLED=false \
-              --publish 127.0.0.1:3000:3000 \
               "$image"
 
             healthy=false
             for attempt in {1..30}; do
-              if curl --fail --silent http://127.0.0.1:3000/api/health >/dev/null; then
+              status="$(docker inspect --format '{{.State.Health.Status}}' "$name")"
+              if [[ "$status" == healthy ]]; then
                 healthy=true
+                break
+              fi
+              if [[ "$(docker inspect --format '{{.State.Status}}' "$name")" == exited ]]; then
                 break
               fi
               sleep 1
