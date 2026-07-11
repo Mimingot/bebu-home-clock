@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 import test from 'node:test';
 
 import { createApplication } from '../server/app.js';
@@ -12,6 +12,8 @@ import { ReceiptPrinter, sendToPrinter } from '../server/printer.js';
 import { buildMascotRaster } from '../server/mascot.js';
 import { buildTestReceipt, encodeCp1252, encodeRasterGraphics } from '../server/receipts.js';
 import { TimeClockService } from '../server/service.js';
+
+const STATIC_DIRECTORY = new URL('../public', import.meta.url).pathname;
 
 function fixture(initialTime = '2026-07-11T10:00:00.000Z') {
   let now = Date.parse(initialTime);
@@ -43,6 +45,52 @@ test('a missing database directory and SQLite file are created automatically', (
   } finally {
     store.close();
   }
+});
+
+test('home-screen metadata and icon assets are served with install-friendly values', async (t) => {
+  const config = {
+    port: 0,
+    databasePath: ':memory:',
+    staticDirectory: STATIC_DIRECTORY,
+    userName: 'Bebu',
+    timeZone: 'Europe/Zurich',
+    printer: { enabled: false, host: '192.168.0.16', port: 9100, timeoutMs: 100, columns: 48 }
+  };
+  const application = createApplication({ config });
+  t.after(() => application.close());
+
+  const page = await dispatch(application.server, { url: '/' });
+  assert.equal(page.statusCode, 200);
+  assert.match(page.body, /<meta name="theme-color" content="#34735a" \/>/);
+  assert.match(page.body, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
+  assert.match(page.body, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png" \/>/);
+
+  const manifestResponse = await dispatch(application.server, { url: '/manifest.webmanifest' });
+  assert.equal(manifestResponse.statusCode, 200);
+  assert.equal(manifestResponse.headers['Content-Type'], 'application/manifest+json; charset=utf-8');
+
+  const manifest = JSON.parse(manifestResponse.body);
+  assert.equal(manifest.short_name, 'Bebu Clock');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.theme_color, '#34735a');
+  assert.equal(manifest.background_color, '#f7f2e7');
+  assert.deepEqual(
+    manifest.icons.map(({ sizes, purpose }) => ({ sizes, purpose })),
+    [
+      { sizes: '192x192', purpose: 'any' },
+      { sizes: '512x512', purpose: 'any' },
+      { sizes: '192x192', purpose: 'maskable' },
+      { sizes: '512x512', purpose: 'maskable' }
+    ]
+  );
+  for (const icon of manifest.icons) {
+    assert.equal(fs.existsSync(path.join(STATIC_DIRECTORY, icon.src.replace(/^\//, ''))), true);
+  }
+
+  const favicon = await dispatch(application.server, { url: '/favicon.svg' });
+  assert.equal(favicon.headers['Content-Type'], 'image/svg+xml');
+  const legacyFavicon = await dispatch(application.server, { url: '/favicon.ico' });
+  assert.equal(legacyFavicon.headers['Content-Type'], 'image/x-icon');
 });
 
 test('only one active shift is allowed and status includes its live duration', () => {
@@ -126,7 +174,7 @@ test('printer failure is reported separately after a successful clock action', a
   const config = {
     port: 0,
     databasePath: ':memory:',
-    staticDirectory: new URL('../public', import.meta.url).pathname,
+    staticDirectory: STATIC_DIRECTORY,
     userName: 'Bebu',
     timeZone: 'Europe/Zurich',
     printer: { enabled: false, host: '192.168.0.16', port: 9100, timeoutMs: 100, columns: 48 }
@@ -255,18 +303,28 @@ function dispatch(server, { url, method = 'GET', body = '' }) {
     request.method = method;
     request.headers = body ? { 'content-type': 'application/json' } : {};
 
-    const response = {
-      headersSent: false,
-      writeHead(statusCode, headers) {
-        this.statusCode = statusCode;
-        this.headers = headers;
-        this.headersSent = true;
+    const responseChunks = [];
+    const response = new Writable({
+      write(chunk, _encoding, callback) {
+        responseChunks.push(Buffer.from(chunk));
+        callback();
       },
-      end(payload = '') {
-        resolve({ statusCode: this.statusCode, headers: this.headers, body: String(payload) });
-      },
-      destroy: reject
+      final(callback) {
+        resolve({
+          statusCode: response.statusCode,
+          headers: response.headers,
+          body: Buffer.concat(responseChunks).toString('utf8')
+        });
+        callback();
+      }
+    });
+    response.headersSent = false;
+    response.writeHead = function writeHead(statusCode, headers) {
+      this.statusCode = statusCode;
+      this.headers = headers;
+      this.headersSent = true;
     };
+    response.on('error', reject);
 
     server.emit('request', request, response);
   });
