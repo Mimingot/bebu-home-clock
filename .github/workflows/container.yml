@@ -105,38 +105,16 @@ jobs:
           provenance: mode=max
           sbom: true
 
-      - name: Smoke test published image
+      - name: Verify published manifest
         if: github.event_name != 'pull_request'
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           image="${REGISTRY}/${IMAGE_NAME}@${IMAGE_DIGEST}"
           docker buildx imagetools inspect "$image"
-
-          trap 'docker rm --force bebu-clock-smoke-amd64 bebu-clock-smoke-arm64 >/dev/null 2>&1 || true' EXIT
-          for arch in amd64 arm64; do
-            name="bebu-clock-smoke-${arch}"
-            docker run --detach --platform "linux/${arch}" --name "$name" \
-              --env PRINTER_ENABLED=false \
-              "$image"
-
-            healthy=false
-            for attempt in {1..30}; do
-              status="$(docker inspect --format '{{.State.Health.Status}}' "$name")"
-              if [[ "$status" == healthy ]]; then
-                healthy=true
-                break
-              fi
-              if [[ "$(docker inspect --format '{{.State.Status}}' "$name")" == exited ]]; then
-                break
-              fi
-              sleep 1
-            done
-
-            if [[ "$healthy" != true ]]; then
-              docker logs "$name"
-              exit 1
-            fi
-
-            docker rm --force "$name"
-          done
+          manifest="$(docker buildx imagetools inspect --raw "$image")"
+          jq -e '
+            [.manifests[].platform | select(.os == "linux") | .architecture] as $architectures
+            | (($architectures | index("amd64")) != null)
+              and (($architectures | index("arm64")) != null)
+          ' <<<"$manifest"

@@ -21,7 +21,7 @@ Open [http://localhost:3000](http://localhost:3000). The Compose setup mounts on
 
 Printing is enabled in the Docker setup and targets `192.168.0.16:9100`. A printer problem never cancels a clock action—the time is committed first and the UI reports the receipt error separately.
 
-The GitHub Actions workflow tests every change and publishes multi-architecture images for `linux/amd64` and `linux/arm64` to [`ghcr.io/mimingot/bebu-home-clock`](https://github.com/Mimingot/bebu-home-clock/pkgs/container/bebu-home-clock). Pushes to `main` receive the `latest`, `main`, and `sha-*` tags; version tags such as `v1.2.0` also receive semantic-version tags.
+The GitHub Actions workflow tests every change, repeats the test suite inside each target architecture, and publishes multi-architecture images for `linux/amd64` and `linux/arm64` to [`ghcr.io/mimingot/bebu-home-clock`](https://github.com/Mimingot/bebu-home-clock/pkgs/container/bebu-home-clock). Pushes to `main` receive the `latest`, `main`, and `sha-*` tags; version tags such as `v1.2.0` also receive semantic-version tags.
 
 ## Run it locally
 

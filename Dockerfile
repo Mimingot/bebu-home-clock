@@ -1,4 +1,19 @@
-FROM node:22.23.1-bookworm-slim
+FROM node:22.23.1-bookworm-slim AS test
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY server ./server
+COPY public ./public
+COPY test ./test
+
+ENV NODE_ENV=test
+
+RUN npm test
+
+FROM node:22.23.1-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="Bebu's Home Shift" \
       org.opencontainers.image.description="A cheerful personal home-chore time clock with Epson receipt printing"
@@ -8,8 +23,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY server ./server
-COPY public ./public
+COPY --from=test /app/server ./server
+COPY --from=test /app/public ./public
 
 RUN mkdir -p /data && chown -R node:node /data
 
