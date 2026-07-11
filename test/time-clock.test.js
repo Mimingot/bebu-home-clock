@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 
@@ -27,6 +30,20 @@ function fixture(initialTime = '2026-07-11T10:00:00.000Z') {
     }
   };
 }
+
+test('a missing database directory and SQLite file are created automatically', (t) => {
+  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'bebu-home-clock-'));
+  const databasePath = path.join(temporaryDirectory, 'nested', 'timeclock.sqlite');
+  t.after(() => fs.rmSync(temporaryDirectory, { recursive: true, force: true }));
+
+  const store = new ShiftStore(databasePath);
+  try {
+    assert.equal(fs.existsSync(databasePath), true);
+    assert.equal(store.checkHealth(), true);
+  } finally {
+    store.close();
+  }
+});
 
 test('only one active shift is allowed and status includes its live duration', () => {
   const { store, service, setNow } = fixture();

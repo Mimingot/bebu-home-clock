@@ -19,6 +19,21 @@ docker compose up --build -d
 
 Open [http://localhost:3000](http://localhost:3000). The Compose setup mounts only a named database volume at `/data`; the application code stays in the image.
 
+For a host bind mount, the SQLite file is created automatically on first startup:
+
+```sh
+docker run -d \
+  --name bebu-home-clock \
+  --restart unless-stopped \
+  -p 3000:3000 \
+  -v /mnt/cache/appdata/bebu-home-clock:/data:rw \
+  ghcr.io/mimingot/bebu-home-clock:latest
+```
+
+Docker can create a missing bind-mount source directory as `root`. The image starts with a small entrypoint that makes only `/data` writable by its unprivileged `node` user, then permanently drops privileges before starting the app. If the container is forced to use a custom user with `--user`, prepare the host directory with matching ownership first.
+
+Keep `/data` on a local disk-backed Docker volume or bind mount. SQLite WAL mode is not intended for typical network filesystems such as NFS.
+
 Printing is enabled in the Docker setup and targets `192.168.0.16:9100`. A printer problem never cancels a clock action—the time is committed first and the UI reports the receipt error separately.
 
 The GitHub Actions workflow tests every change, repeats the test suite inside each target architecture, and publishes multi-architecture images for `linux/amd64` and `linux/arm64` to [`ghcr.io/mimingot/bebu-home-clock`](https://github.com/Mimingot/bebu-home-clock/pkgs/container/bebu-home-clock). Pushes to `main` receive the `latest`, `main`, and `sha-*` tags; version tags such as `v1.2.0` also receive semantic-version tags.
@@ -70,3 +85,4 @@ The test receipt checks the mascot graphic, text width, alignment, emphasis, acc
 - A forgotten clock-out can be recorded retroactively, but never before its clock-in or in the future.
 - Times are stored as UTC instants. Daily totals are calculated in `APP_TIMEZONE`, including shifts that cross midnight or daylight-saving changes.
 - SQLite uses WAL mode and the database is the only persistent Docker mount.
+- The container creates `/data/timeclock.sqlite` automatically. Its startup permission repair is deliberately limited to `/data`.
