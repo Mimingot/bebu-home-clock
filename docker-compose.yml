@@ -1,0 +1,34 @@
+services:
+  bebu-home-clock:
+    image: ghcr.io/mimingot/bebu-home-clock:latest
+    build: .
+    container_name: bebu-home-clock
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_PATH: /data/timeclock.sqlite
+      APP_TIMEZONE: "${APP_TIMEZONE:-Europe/Zurich}"
+      USER_NAME: "${USER_NAME:-Bebu}"
+      PRINTER_ENABLED: "${PRINTER_ENABLED:-true}"
+      PRINTER_HOST: "${PRINTER_HOST:-192.168.0.16}"
+      PRINTER_PORT: "${PRINTER_PORT:-9100}"
+      PRINTER_TIMEOUT_MS: "${PRINTER_TIMEOUT_MS:-3000}"
+      RECEIPT_COLUMNS: "${RECEIPT_COLUMNS:-48}"
+    volumes:
+      - bebu-clock-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  bebu-clock-data:

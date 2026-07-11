@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f1e5" />
+    <meta
+      name="description"
+      content="Bebu's personal home shift clock — a cheerful way to make little things count."
+    />
+    <title>Bebu's Home Shift</title>
+    <link rel="stylesheet" href="/styles.css?v=1" />
+    <script src="/app.js?v=2" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to your time clock</a>
+
+    <div class="page-glow page-glow--one" aria-hidden="true"></div>
+    <div class="page-glow page-glow--two" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <header class="app-header">
+        <a class="brand" href="#main-content" aria-label="Bebu's Home Shift, dashboard">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" role="img">
+              <path d="M7.2 19.7 22 7.9l14.8 11.8v16.1a2 2 0 0 1-2 2H9.2a2 2 0 0 1-2-2Z" />
+              <path d="M16.1 10.9V7.2h5.1" />
+              <circle cx="22" cy="25" r="8.4" />
+              <path d="M22 20.2v5.1l3.7 2.1" />
+            </svg>
+          </span>
+          <span>
+            <strong>Bebu's</strong>
+            <small>home shift</small>
+          </span>
+        </a>
+
+        <button
+          class="printer-pill"
+          id="printerStatusButton"
+          type="button"
+          aria-describedby="printerStatusDetail"
+        >
+          <span class="status-dot status-dot--checking" id="printerDot" aria-hidden="true"></span>
+          <span id="printerStatusText">Checking printer…</span>
+        </button>
+      </header>
+
+      <main id="main-content">
+        <section class="hero card" id="heroCard" data-clocked-in="false" aria-labelledby="greeting">
+          <div class="hero-copy">
+            <div class="shift-state">
+              <span class="status-dot" id="shiftDot" aria-hidden="true"></span>
+              <span id="shiftStateText">Ready when you are</span>
+            </div>
+
+            <h1 id="greeting">Hello, Bebu!</h1>
+            <p class="hero-intro" id="heroMessage">What little win are we making today?</p>
+
+            <div class="time-display" aria-live="off">
+              <span class="time-label" id="elapsedLabel">Current shift</span>
+              <output class="elapsed-time" id="elapsedTime" aria-label="Current shift time">00:00:00</output>
+              <div class="today-total">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 2.4a7.6 7.6 0 1 0 7.6 7.6A7.6 7.6 0 0 0 10 2.4Zm0 3v4.9l3.2 1.8" />
+                </svg>
+                <span>Today's total</span>
+                <strong id="todayTotal">0m</strong>
+              </div>
+            </div>
+
+            <div class="clock-actions">
+              <button class="clock-button" id="clockButton" type="button" disabled>
+                <span class="clock-button__icon" aria-hidden="true">
+                  <svg class="icon-play" viewBox="0 0 28 28">
+                    <path d="m10.5 7.5 10 6.5-10 6.5Z" />
+                  </svg>
+                  <svg class="icon-stop" viewBox="0 0 28 28">
+                    <rect x="8" y="8" width="12" height="12" rx="2.5" />
+                  </svg>
+                  <span class="button-spinner"></span>
+                </span>
+                <span class="clock-button__text" id="clockButtonText">Clock in</span>
+                <span class="clock-button__hint" id="clockButtonHint">start a home shift</span>
+              </button>
+
+              <button class="retro-button" id="retroButton" type="button" hidden>
+                <svg viewBox="0 0 22 22" aria-hidden="true">
+                  <path d="M5.4 6.6A7.5 7.5 0 1 1 3.5 11M3.5 5.7v5.4h5.4M11 7.2v4.2l2.8 1.6" />
+                </svg>
+                I finished earlier
+              </button>
+            </div>
+
+            <p class="shift-start" id="shiftStart" hidden>
+              Clocked in at <strong id="shiftStartTime">—</strong>
+            </p>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <div class="spark spark--one">✦</div>
+            <div class="spark spark--two">✿</div>
+            <div class="spark spark--three">✦</div>
+            <div class="clock-friend">
+              <svg viewBox="0 0 220 220">
+                <path class="clock-friend__shadow" d="M38 184c16-12 127-17 149 1 13 11-9 21-70 21-59 0-96-9-79-22Z" />
+                <path class="clock-friend__bell" d="m61 39 22-17 11 22M159 38l-22-17-11 22" />
+                <path class="clock-friend__feet" d="M79 171c-1 8-5 13-14 15M143 171c1 8 5 13 14 15" />
+                <circle class="clock-friend__body" cx="111" cy="106" r="69" />
+                <circle class="clock-friend__face" cx="111" cy="106" r="54" />
+                <path class="clock-friend__tick" d="M111 60v8m0 76v8M65 106h8m76 0h8" />
+                <path class="clock-friend__hands" d="M111 75v33l22 14" />
+                <circle class="clock-friend__pin" cx="111" cy="106" r="4.5" />
+                <path class="clock-friend__smile" d="M88 119c8 12 36 12 45 0" />
+                <circle class="clock-friend__cheek" cx="81" cy="116" r="5" />
+                <circle class="clock-friend__cheek" cx="141" cy="116" r="5" />
+              </svg>
+            </div>
+            <div class="receipt-ticket">
+              <span>HOME SHIFT</span>
+              <strong>YOU'VE GOT THIS!</strong>
+              <i>• • • • • • • • •</i>
+            </div>
+          </div>
+        </section>
+
+        <section class="stats-strip" aria-label="Your recent statistics">
+          <article class="mini-stat card">
+            <div class="mini-stat__icon mini-stat__icon--leaf" aria-hidden="true">⌁</div>
+            <div>
+              <span>Last 7 days</span>
+              <strong id="weekTotal">—</strong>
+            </div>
+          </article>
+          <article class="mini-stat card">
+            <div class="mini-stat__icon mini-stat__icon--sun" aria-hidden="true">✦</div>
+            <div>
+              <span>Active days</span>
+              <strong id="activeDays">—</strong>
+            </div>
+          </article>
+          <article class="mini-stat card">
+            <div class="mini-stat__icon mini-stat__icon--heart" aria-hidden="true">♥</div>
+            <div>
+              <span>Average day</span>
+              <strong id="averageDay">—</strong>
+            </div>
+          </article>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="chart-card card" aria-labelledby="chartTitle">
+            <div class="section-heading chart-heading">
+              <div>
+                <span class="section-kicker">Little wins add up</span>
+                <h2 id="chartTitle">Your rhythm</h2>
+              </div>
+              <div class="range-picker" aria-label="Chart date range">
+                <button type="button" data-days="7">7d</button>
+                <button class="is-active" type="button" data-days="14" aria-pressed="true">14d</button>
+                <button type="button" data-days="30">30d</button>
+              </div>
+            </div>
+
+            <div
+              class="daily-chart"
+              id="dailyChart"
+              role="img"
+              aria-label="Time worked each day for the last 14 days"
+              aria-describedby="chartSummary chartAccessibleData"
+            >
+              <div class="chart-loading" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <p class="chart-summary" id="chartSummary">Gathering your recent wins…</p>
+            <div class="sr-only" id="chartAccessibleData"></div>
+          </section>
+
+          <section class="history-card card" aria-labelledby="historyTitle">
+            <div class="section-heading">
+              <div>
+                <span class="section-kicker">Your shift book</span>
+                <h2 id="historyTitle">Recent shifts</h2>
+              </div>
+              <span class="tiny-badge" id="historyCount">0 shifts</span>
+            </div>
+
+            <div class="history-list" id="historyList" aria-live="polite" aria-busy="true">
+              <div class="history-skeleton"><i></i><span></span><strong></strong></div>
+              <div class="history-skeleton"><i></i><span></span><strong></strong></div>
+              <div class="history-skeleton"><i></i><span></span><strong></strong></div>
+            </div>
+          </section>
+
+          <section class="printer-card card" id="printerCard" aria-labelledby="printerTitle">
+            <div class="printer-copy">
+              <span class="section-kicker">The satisfying part</span>
+              <h2 id="printerTitle">Tiny paper high-five</h2>
+              <p>
+                Every clock-in and clock-out gets a cheerful receipt from your kitchen time clock.
+              </p>
+              <div class="printer-detail" id="printerStatusDetail">
+                <span class="status-dot status-dot--checking" id="printerCardDot" aria-hidden="true"></span>
+                <span id="printerCardStatus">Checking Epson TM-T20III at 192.168.0.16…</span>
+              </div>
+              <button class="secondary-button" id="testPrintButton" type="button">
+                <svg viewBox="0 0 22 22" aria-hidden="true">
+                  <path d="M6.5 7V3.5h9V7m-9 8v3.5h9V15M5 14H3.5V8.5h15V14H17M7 11h8" />
+                </svg>
+                Print a test receipt
+              </button>
+            </div>
+
+            <div class="receipt-preview" aria-hidden="true">
+              <div class="receipt-preview__dots">• • • • • • • • • •</div>
+              <span>BEBU'S HOME SHIFT</span>
+              <strong>NICE WORK!</strong>
+              <div class="receipt-preview__face">˶ᵔ ᵕ ᵔ˶</div>
+              <div class="receipt-preview__rule"></div>
+              <p>Every little thing counts.</p>
+              <div class="receipt-preview__barcode"></div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <span>Made for Bebu's little wins</span>
+        <span aria-hidden="true">✿</span>
+        <span id="localDate">—</span>
+      </footer>
+    </div>
+
+    <dialog class="retro-dialog" id="retroDialog" aria-labelledby="retroTitle">
+      <form class="dialog-card" id="retroForm" novalidate>
+        <button class="dialog-close" id="retroCloseButton" type="button" aria-label="Close">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+        </button>
+        <div class="dialog-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <path d="M9.2 11A11.5 11.5 0 1 1 6.5 18M6.5 9.5V18H15M18 12v6.5l4.5 2.7" />
+          </svg>
+        </div>
+        <span class="section-kicker">Forgot to tap out?</span>
+        <h2 id="retroTitle">When did you finish?</h2>
+        <p>We'll use this time for your shift and print the correct total.</p>
+
+        <label class="field-label" for="clockOutAt">Clock-out time</label>
+        <input class="date-time-input" id="clockOutAt" name="clockOutAt" type="datetime-local" required />
+        <p class="field-error" id="retroError" role="alert"></p>
+
+        <div class="duration-preview">
+          <span>This shift will be</span>
+          <strong id="retroDuration">—</strong>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="text-button" id="retroCancelButton" type="button">Never mind</button>
+          <button class="primary-button" id="retroSubmitButton" type="submit">
+            <span>Clock out &amp; print</span>
+            <span class="button-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  </body>
+</html>

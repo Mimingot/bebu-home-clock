@@ -1,0 +1,17 @@
+{
+  "name": "bebu-home-clock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny, cheerful personal time clock for Bebu's home shifts.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --watch server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "receipt:preview": "node server/print-test.js --preview",
+    "receipt:test": "node server/print-test.js --print"
+  }
+}
