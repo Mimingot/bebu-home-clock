@@ -60,6 +60,7 @@ PRINTER_ENABLED=true npm start
 | `DB_PATH` | `./data/timeclock.sqlite` | SQLite database file |
 | `USER_NAME` | `Bebu` | Name shown in the app and receipts |
 | `APP_TIMEZONE` | `Europe/Zurich` | Calendar and receipt time zone |
+| `BUSY_BAR_API_TOKEN` | unset | Device API token used by the server to install the BUSY Bar app on startup |
 | `PRINTER_ENABLED` | production only | Enables physical receipt output |
 | `PRINTER_HOST` | `192.168.0.16` | Epson printer IP |
 | `PRINTER_PORT` | `9100` | Raw ESC/POS TCP port |
@@ -67,6 +68,24 @@ PRINTER_ENABLED=true npm start
 | `RECEIPT_COLUMNS` | `48` | Printable Font A columns on 80 mm paper (`PRINTER_COLUMNS` is also accepted) |
 
 Epson documents the TM-T20III as an 80 mm printer (79.5 mm nominal paper, 72 mm printable area), so receipts default to 48 Font A columns. The renderer sends the supported partial-cut command after every job.
+
+## BUSY Bar
+
+Connect the bar to Wi-Fi on the same LAN as the clock. The packaged app uses `http://192.168.0.12:14324`. With the included Compose file, set `APP_PORT=14324` when deploying on `192.168.0.12` to serve that address.
+
+Set `BUSY_BAR_API_TOKEN` in the clock server's environment and restart it with the updated code. Compose also reads this variable from the project's local `.env` file. The server uses the token to identify the bar and install **Bebu Home Clock** if it is missing. On firmware with the cloud install queue, the bar downloads its package from the clock server. On older compatible firmware, installation uses the device's local HTTP API and requires Wi-Fi API access from the server. The token stays on the server.
+
+Turn the bar's selector to **APPS**, choose **Bebu Home Clock**, and press the wheel to open it. Press **Start/Pause** once to clock in and again to clock out. The front display shows your current shift and today's total in hours and minutes. The rear display shows the action the next press will take. Shifts started in the browser appear on the bar too. **Back** exits the app and keeps the current shift running.
+
+For a one-time USB install, connect the BUSY Bar to a computer with Node.js 24, then run the following from this checkout. After installation the app only needs Wi-Fi access to the LAN clock.
+
+```sh
+cd busy-bar
+npm ci
+npm run app:install
+```
+
+The installable archive ships in `public/busy-bar/home-clock.tgz`. To change the device app, edit the TypeScript in `busy-bar/src` and run `npm run typecheck` and `npm run build` from `busy-bar` to refresh the archive. The app requires firmware with BUSY Bar API 27.12.0 or newer.
 
 ## Test and receipt tools
 

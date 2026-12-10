@@ -77,7 +77,7 @@ async function routeRequest(context) {
     if (Object.hasOwn(body, 'clockOutAt')) clockOutAt = body.clockOutAt;
     else if (Object.hasOwn(body, 'endedAt')) clockOutAt = body.endedAt;
 
-    const result = service.clockOut(clockOutAt);
+    const result = service.clockOut(clockOutAt, body.expectedShiftId);
     const printResult = await safePrinterCall(() => printer.clockOut(receiptInput(result, service)));
     sendJson(response, 200, { ...result, printer: printResult });
     return;

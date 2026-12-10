@@ -12,6 +12,7 @@ services:
       DB_PATH: /data/timeclock.sqlite
       APP_TIMEZONE: "${APP_TIMEZONE:-Europe/Zurich}"
       USER_NAME: "${USER_NAME:-Bebu}"
+      BUSY_BAR_API_TOKEN: "${BUSY_BAR_API_TOKEN:-}"
       PRINTER_ENABLED: "${PRINTER_ENABLED:-true}"
       PRINTER_HOST: "${PRINTER_HOST:-192.168.0.16}"
       PRINTER_PORT: "${PRINTER_PORT:-9100}"

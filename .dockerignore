@@ -6,6 +6,7 @@
 data
 coverage
 node_modules
+busy-bar/node_modules
 *.db
 *.db-shm
 *.db-wal

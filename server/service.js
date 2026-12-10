@@ -45,10 +45,13 @@ export class TimeClockService {
     };
   }
 
-  clockOut(requestedClockOutAt) {
+  clockOut(requestedClockOutAt, expectedShiftId) {
     const recordedTimestamp = this.now();
     const active = this.store.activeShift(this.userName);
     if (!active) throw conflict('NOT_CLOCKED_IN', `${this.userName} is not clocked in.`);
+    if (expectedShiftId !== undefined && expectedShiftId !== active.id) {
+      throw conflict('SHIFT_CHANGED', 'The active shift has changed. Refresh before clocking out.');
+    }
 
     const effectiveTimestamp = requestedClockOutAt === undefined
       ? recordedTimestamp

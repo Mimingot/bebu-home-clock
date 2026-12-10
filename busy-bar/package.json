@@ -1,0 +1,19 @@
+{
+  "name": "bebu-home-clock-busy-bar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "busy-cli build --bundle --out ../public/busy-bar --tgz-name home-clock.tgz",
+    "typecheck": "tsc --noEmit",
+    "app:install": "busy-cli app install ../public/busy-bar/home-clock.tgz",
+    "app:run": "busy-cli app run"
+  },
+  "devDependencies": {
+    "@busy-app/cli": "0.6.0",
+    "typescript": "6.0.3"
+  }
+}
