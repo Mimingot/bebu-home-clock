@@ -2,12 +2,40 @@ import { readFile } from 'node:fs/promises';
 import { isIPv4 } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 
+import manifest from '../busy-bar/src/appmeta/manifest.json' with { type: 'json' };
+
 const DEVICE_API = 'https://api.busy.app/busybar/';
-const APP_ID = 'app.mimingot.home_clock';
+const { id: APP_ID, version: APP_VERSION } = manifest;
 const PACKAGE_URL = 'http://192.168.0.12:14324/busy-bar/home-clock.tgz';
 
 const NO_QUEUE = Symbol('unsupported app queue');
 const USB_INSTALL = 'Connect the bar over USB and install the bundled app with busy-cli app install.';
+
+class TemporaryDeviceError extends Error {}
+
+function transientStatus(status) {
+  return [408, 423, 429].includes(status) || status >= 500;
+}
+
+// BUSY Bar manifests use a three-component numeric version. Avoid replacing
+// installations we cannot order, including a manually installed development build.
+function atLeastBundledVersion(app) {
+  if (!app) return false;
+  if (app.id !== APP_ID || typeof app.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(app.version)) {
+    throw new Error('Cannot verify the installed Home Clock version. Check the app on the BUSY Bar before upgrading.');
+  }
+  const installed = app.version.split('.').map(BigInt);
+  const bundled = APP_VERSION.split('.').map(BigInt);
+  for (let i = 0; i < bundled.length; i++) {
+    if (installed[i] !== bundled[i]) return installed[i] > bundled[i];
+  }
+  return true;
+}
+
+function hasBundledVersion(list) {
+  if (!Array.isArray(list?.apps)) throw new Error('Invalid BUSY Bar installed app list.');
+  return atLeastBundledVersion(list.apps.find((app) => app.id === APP_ID));
+}
 
 function requestSignal(signal) {
   const timeout = AbortSignal.timeout(12_000);
@@ -39,39 +67,37 @@ async function installOverWifi(cloudRequest, fetch, signal) {
       if (response.ok) return await response.json();
     } catch {
       signal?.throwIfAborted();
+      // The device may have committed an install before its response was lost.
+      // Restart discovery and compare the installed version before writing again.
+      throw new TemporaryDeviceError(`Could not read the local BUSY Bar Wi-Fi API response. ${USB_INSTALL}`);
     }
-    const reason = response ? `HTTP ${response.status}` : 'connection failed';
-    throw new Error(`BUSY Bar local Wi-Fi API ${path.split('?')[0]}: ${reason}. ${USB_INSTALL}`);
+    const message = `BUSY Bar local Wi-Fi API ${path.split('?')[0]}: HTTP ${response.status}. ${USB_INSTALL}`;
+    if (transientStatus(response.status)) throw new TemporaryDeviceError(message);
+    throw new Error(message);
   }
 
   const local = await localRequest('status/device');
   if (typeof local?.serial_number !== 'string' || local.serial_number.toLowerCase() !== serial.toLowerCase()) {
     throw new Error(`The local device identity does not match the BUSY Bar token. ${USB_INSTALL}`);
   }
-  async function isInstalled() {
-    const list = await localRequest('apps/list');
-    if (!Array.isArray(list?.apps)) throw new Error(`Invalid local BUSY Bar app list. ${USB_INSTALL}`);
-    return list.apps.some((app) => app.id === APP_ID);
-  }
-
-  if (!await isInstalled()) {
+  if (!hasBundledVersion(await localRequest('apps/list'))) {
     const archive = await readFile(new URL('../public/busy-bar/home-clock.tgz', import.meta.url));
     const stage = await localRequest('apps/stage', {
       method: 'POST', body: archive, headers: { 'Content-Type': 'application/octet-stream' }
     });
-    if (stage?.staged?.id !== APP_ID || !Number.isSafeInteger(stage.install_key)) {
-      throw new Error(`BUSY Bar did not stage the Home Clock package. ${USB_INSTALL}`);
+    if (stage?.staged?.id !== APP_ID || stage.staged.version !== APP_VERSION || !Number.isSafeInteger(stage.install_key)) {
+      throw new Error(`BUSY Bar did not stage the Home Clock ${APP_VERSION} package. ${USB_INSTALL}`);
     }
     // The stage response can detect an install that finished after our list request.
-    if (!stage.installed) {
+    if (!atLeastBundledVersion(stage.installed)) {
       await localRequest(`apps/install?install_key=${stage.install_key}`, { method: 'POST' });
     }
-    if (!await isInstalled()) throw new Error(`BUSY Bar did not list Home Clock after installation. ${USB_INSTALL}`);
+    if (!hasBundledVersion(await localRequest('apps/list'))) {
+      throw new Error(`BUSY Bar did not report Home Clock ${APP_VERSION} or newer after installation. ${USB_INSTALL}`);
+    }
   }
   return 'installed';
 }
-
-class TemporaryDeviceError extends Error {}
 
 // Keep device-token authentication confined to the fixed BUSY cloud origin.
 export async function ensureBusyBarInstalled({
@@ -106,7 +132,7 @@ export async function ensureBusyBarInstalled({
     if (!response.ok) {
       if (!body && path === 'apps/queue' && [404, 405].includes(response.status)) return NO_QUEUE;
       const message = `BUSY Bar ${path} returned HTTP ${response.status}.`;
-      if ([408, 423, 429].includes(response.status) || response.status >= 500) {
+      if (transientStatus(response.status)) {
         throw new TemporaryDeviceError(message);
       }
       throw new Error(message);
@@ -126,18 +152,17 @@ export async function ensureBusyBarInstalled({
       const queue = await request('apps/queue');
       if (queue === NO_QUEUE) return await installOverWifi(request, fetch, signal);
       if (!Array.isArray(queue?.result)) throw new Error('Invalid BUSY Bar app queue.');
-      const pending = queue.result.find((item) => item.app_id === APP_ID);
-      if (pending?.operation?.type === 'remove') return 'pending-removal';
+      const pending = queue.result.filter((item) => item.app_id === APP_ID);
+      if (pending.some((item) => item.operation?.type === 'remove')) return 'pending-removal';
 
       const list = await request('apps/list');
-      if (!Array.isArray(list?.apps)) throw new Error('Invalid BUSY Bar installed app list.');
-      if (list.apps.some((app) => app.id === APP_ID)) return 'installed';
+      if (hasBundledVersion(list)) return 'installed';
 
-      if (!pending) {
+      if (pending.length === 0) {
         if (awaitingInstallation) {
-          throw new Error('BUSY Bar finished the install queue without installing Home Clock. Check that the bar can download the package from the clock server and supports the app firmware API.');
+          throw new Error(`BUSY Bar finished the install queue without installing Home Clock ${APP_VERSION}. Check that the bar can download the package from the clock server and supports the app firmware API.`);
         }
-        const operation = { type: 'install', url: packageUrl };
+        const operation = { type: 'install', version: APP_VERSION, url: packageUrl };
         const response = await request('apps/queue', {
           operations: [{ app_id: APP_ID, operation }]
         });
@@ -148,8 +173,12 @@ export async function ensureBusyBarInstalled({
         if (result?.app_id !== APP_ID || result.operation?.type !== 'install' || !Number.isInteger(result.item_id)) {
           throw new Error('BUSY Bar did not accept the Home Clock installation.');
         }
+        awaitingInstallation = true;
+      } else if (pending.some((item) => item.operation?.version === APP_VERSION)) {
+        // Wait for this version if another instance already enqueued it. An old
+        // pending version may still need to be upgraded after its queue clears.
+        awaitingInstallation = true;
       }
-      awaitingInstallation = true;
       retryDelay = 2_000;
     } catch (error) {
       if (!(error instanceof TemporaryDeviceError)) throw error;

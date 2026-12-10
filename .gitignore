@@ -1,4 +1,5 @@
 node_modules/
+/busy-bar/src/animations/
 data/
 *.sqlite
 *.sqlite-shm

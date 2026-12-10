@@ -1,8 +1,18 @@
-import { frame, type ClockDisplayStatus } from "./display";
+import { frame, themes, type ClockDisplayStatus, type Theme } from "./display";
 import { id as appId } from "./appmeta/manifest.json";
 
 const homeClock = "http://192.168.0.12:14324";
 const refreshInterval = 5000;
+
+function loadTheme(): Theme {
+  try {
+    const saved = localStorage.getItem("theme");
+    return themes.find((id) => id === saved) ?? themes[0];
+  } catch (error) {
+    console.error("Home Clock theme", String(error));
+    return themes[0];
+  }
+}
 
 interface ClockStatus {
   activeShift: { id: number; durationSeconds: number } | null;
@@ -15,8 +25,10 @@ let message: string | undefined;
 let pendingRead: Promise<void> | null = null;
 let changingShift = false;
 let drawing = false;
+let drawQueued = false;
 let stopped = false;
-let lastDrawn = "";
+let theme = loadTheme();
+const lastDrawn = new Map<string, string>();
 
 function useStatus(value: ClockStatus) {
   const shift = value.activeShift;
@@ -40,20 +52,31 @@ function currentTotals(): ClockDisplayStatus | null {
 }
 
 async function draw() {
-  if (stopped || drawing) return;
-  const elements = frame(currentTotals(), message);
+  if (stopped) return;
+  if (drawing) {
+    drawQueued = true;
+    return;
+  }
+  const elements = frame(currentTotals(), message, theme)
+    .filter((element) => lastDrawn.get(element.id) !== JSON.stringify(element));
+  if (!elements.length) return;
+  // The display retains elements by ID. Reposting an unchanged animation can restart it.
   const body = JSON.stringify({ application_name: appId, elements });
-  if (body === lastDrawn) return;
   drawing = true;
   try {
     const response = await fetch("http://localhost/api/display/draw", { method: "POST", body });
     if (!response.ok) throw new Error("Display returned " + response.status);
     await response.text();
-    lastDrawn = body;
+    for (const element of elements) lastDrawn.set(element.id, JSON.stringify(element));
   } catch (error) {
+    lastDrawn.clear();
     console.error("Home Clock display", String(error));
   } finally {
     drawing = false;
+    if (drawQueued) {
+      drawQueued = false;
+      void draw();
+    }
   }
 }
 
@@ -131,8 +154,29 @@ const refreshTimer = setInterval(() => {
   if (!changingShift) void refresh();
 }, refreshInterval);
 
+function turnWheel(action: string, delta = 1) {
+  if (action !== "clockwise" && action !== "counterclockwise") return;
+  if (!Number.isSafeInteger(delta)) return;
+  const clicks = Math.abs(delta) % themes.length;
+  const steps = action === "clockwise" ? clicks : -clicks;
+  const next = themes[(themes.indexOf(theme) + steps + themes.length) % themes.length];
+  if (next === theme) return;
+  theme = next;
+  try {
+    localStorage.setItem("theme", theme);
+  } catch (error) {
+    console.error("Home Clock could not save theme", String(error));
+  }
+  void draw();
+}
+
 const unbind = listen("input", (event) => {
-  if (stopped || event.action !== "short") return;
+  if (stopped) return;
+  if (event.key === "encoder") {
+    turnWheel(event.action, event.delta);
+    return;
+  }
+  if (event.action !== "short") return;
   if (event.key === "start") {
     void pressStart();
   } else if (event.key === "back") {

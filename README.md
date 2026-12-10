@@ -73,9 +73,11 @@ Epson documents the TM-T20III as an 80 mm printer (79.5 mm nominal paper, 72 mm 
 
 Connect the bar to Wi-Fi on the same LAN as the clock. The packaged app uses `http://192.168.0.12:14324`. With the included Compose file, set `APP_PORT=14324` when deploying on `192.168.0.12` to serve that address.
 
-Set `BUSY_BAR_API_TOKEN` in the clock server's environment and restart it with the updated code. Compose also reads this variable from the project's local `.env` file. The server uses the token to identify the bar and install **Bebu Home Clock** if it is missing. On firmware with the cloud install queue, the bar downloads its package from the clock server. On older compatible firmware, installation uses the device's local HTTP API and requires Wi-Fi API access from the server. The token stays on the server.
+Set `BUSY_BAR_API_TOKEN` in the clock server's environment and restart it with the updated code. Compose also reads this variable from the project's local `.env` file. The server uses the token to identify the bar and install or update **Bebu Home Clock**. On firmware with the cloud install queue, the bar downloads its package from the clock server. On older compatible firmware, installation uses the device's local HTTP API and requires Wi-Fi API access from the server. If you turned that access off after installing the app, enable it again for the update or use the USB install below. The token stays on the server.
 
-Turn the bar's selector to **APPS**, choose **Bebu Home Clock**, and press the wheel to open it. Press **Start/Pause** once to clock in and again to clock out. The front display shows your current shift and today's total in hours and minutes. The rear display shows the action the next press will take. Shifts started in the browser appear on the bar too. **Back** exits the app and keeps the current shift running.
+Turn the bar's selector to **APPS**, choose **Bebu Home Clock**, and press the wheel to open it. Rotate the wheel in either direction to cycle through **Clock**, **Ember**, and **Garden**. The bar remembers the last theme you chose.
+
+Press **Start/Pause** once to clock in and again to clock out. The napping clock starts dancing, the ember becomes a campfire, or the bud opens beside a hovering bee. The front shows the session in minutes and seconds, adding hours at the one-hour mark. It also shows today's total in hours and minutes. Off shift, the resting scene fills the display until you have worked time to show. Shifts started in the browser appear on the bar too. **Back** exits the app and keeps the current shift running.
 
 For a one-time USB install, connect the BUSY Bar to a computer with Node.js 24, then run the following from this checkout. After installation the app only needs Wi-Fi access to the LAN clock.
 
@@ -85,7 +87,7 @@ npm ci
 npm run app:install
 ```
 
-The installable archive ships in `public/busy-bar/home-clock.tgz`. To change the device app, edit the TypeScript in `busy-bar/src` and run `npm run typecheck` and `npm run build` from `busy-bar` to refresh the archive. The app requires firmware with BUSY Bar API 27.12.0 or newer.
+The installable archive ships in `public/busy-bar/home-clock.tgz`. The device app lives in `busy-bar/src` and its animation artwork in `busy-bar/art`. Run `npm run typecheck` and `npm run build` from `busy-bar` to regenerate the animations and archive. The app requires firmware with BUSY Bar API 27.12.0 or newer.
 
 ## Test and receipt tools
 

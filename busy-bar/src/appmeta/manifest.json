@@ -2,7 +2,7 @@
   "format_version": 1,
   "id": "app.mimingot.home_clock",
   "name": "Bebu Home Clock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api_version": "27.12.0",
-  "description": "Track your home shift and today's worked time. Press Start to clock in or out."
+  "description": "Track your home shift and today's total. Press Start to clock in or out and turn the wheel to pick a theme."
 }

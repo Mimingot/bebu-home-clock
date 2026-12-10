@@ -8,6 +8,7 @@ RUN npm ci
 COPY server ./server
 COPY public ./public
 COPY test ./test
+COPY busy-bar/src/appmeta/manifest.json ./busy-bar/src/appmeta/manifest.json
 
 ENV NODE_ENV=test
 
@@ -28,6 +29,7 @@ RUN apt-get update \
 
 COPY --from=test /app/server ./server
 COPY --from=test /app/public ./public
+COPY --from=test /app/busy-bar/src/appmeta/manifest.json ./busy-bar/src/appmeta/manifest.json
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/bebu-entrypoint
 
 RUN /bin/sh -n /usr/local/bin/bebu-entrypoint \
